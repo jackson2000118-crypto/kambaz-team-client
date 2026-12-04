@@ -76,7 +76,7 @@ export default function CourseNavigation({ cid }: { cid: string }) {
         href={quizzes}
         id="wd-course-quizzes-link"
         className={
-          pathname === quizzes
+          pathname === quizzes || pathname.startsWith(quizzes + "/")
             ? "list-group-item active border-0"
             : "list-group-item border-0 text-red-600"
         }
