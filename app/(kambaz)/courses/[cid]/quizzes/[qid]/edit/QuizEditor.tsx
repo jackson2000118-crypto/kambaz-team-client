@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { assignmentGroups, getQuiz, listQuestions, quizError, quizTypes, updateQuiz, type Quiz } from "../../client";
+import { assignmentGroups, getQuiz, quizError, quizTypes, updateQuiz, type Quiz } from "../../client";
 import { buttonClass, inputClass, primaryButtonClass } from "../../quizDisplay";
+import QuestionsEditor from "../../_questions/QuestionsEditor";
 
 type Tab = "details" | "questions";
 
@@ -50,6 +51,7 @@ function QuizEditorForm({ quiz, listPath, initialTab }: { quiz: Quiz; listPath: 
   const router = useRouter();
   const [tab, setTab] = useState(initialTab);
   const [description, setDescription] = useState(quiz.description);
+  const [totalPoints, setTotalPoints] = useState(quiz.totalPoints);
   const [multipleAttempts, setMultipleAttempts] = useState(quiz.multipleAttempts);
   const [showCorrectAnswers, setShowCorrectAnswers] = useState(quiz.showCorrectAnswers);
   const [hasTimeLimit, setHasTimeLimit] = useState(quiz.timeLimitMinutes !== null);
@@ -104,7 +106,11 @@ function QuizEditorForm({ quiz, listPath, initialTab }: { quiz: Quiz; listPath: 
         ))}
       </nav>
 
-      {tab === "questions" && <QuizQuestions quizId={quiz._id} />}
+      {tab === "questions" && (
+        <div className="mt-5">
+          <QuestionsEditor quizId={quiz._id} onTotalPointsChange={setTotalPoints} />
+        </div>
+      )}
 
       <form className="mt-5" onSubmit={save} hidden={tab !== "details"}>
         <fieldset disabled={saving} className="grid gap-5">
@@ -134,7 +140,7 @@ function QuizEditorForm({ quiz, listPath, initialTab }: { quiz: Quiz; listPath: 
             </Field>
             <div className="grid content-start gap-1">
               <span className="font-medium">Points</span>
-              <span className="px-1 py-2">{quiz.totalPoints}</span>
+              <span className="px-1 py-2">{totalPoints}</span>
             </div>
           </div>
 
@@ -204,34 +210,4 @@ function Check({ name, label, checked }: { name: string; label: string; checked:
   return <label className="flex items-center gap-2">
     <input type="checkbox" name={name} defaultChecked={checked} /> {label}
   </label>;
-}
-
-function QuizQuestions({ quizId }: { quizId: string }) {
-  const [questions, setQuestions] = useState<Awaited<ReturnType<typeof listQuestions>>>();
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let active = true;
-    listQuestions(quizId).then(
-      (result) => { if (active) setQuestions(result); },
-      (cause) => { if (active) setError(quizError(cause, "Unable to load questions.")); },
-    );
-    return () => { active = false; };
-  }, [quizId]);
-
-  if (error) return <p role="alert" className="mt-4 text-red-800">{error}</p>;
-  if (!questions) return <p role="status" className="mt-4">Loading questions…</p>;
-  return (
-    <div className="mt-4">
-      <p className="mb-3 text-sm text-neutral-600">{questions.reduce((sum, question) => sum + question.points, 0)} total points</p>
-      {!questions.length && <p>No questions yet.</p>}
-      <ul className="divide-y divide-neutral-200">
-        {questions.map((question) => (
-          <li key={question._id} className="flex justify-between gap-4 py-3">
-            <span>{question.title}</span><span className="shrink-0">{question.points} pts</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
 }

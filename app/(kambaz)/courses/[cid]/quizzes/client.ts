@@ -56,11 +56,6 @@ export async function deleteQuiz(courseId: string, quizId: string) {
   await apiRequest(quizPath(courseId, quizId), { method: "DELETE" });
 }
 
-export async function listQuestions(quizId: string) {
-  const questions = await apiJson(`/quizzes/${encodeURIComponent(quizId)}/questions`);
-  return questions as { _id: string; title: string; points: number }[];
-}
-
 export function quizError(error: unknown, fallback: string) {
   return error instanceof ApiError ? error.message : fallback;
 }
