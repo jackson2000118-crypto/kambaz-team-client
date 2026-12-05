@@ -60,7 +60,12 @@ export default function useQuizTimer({
     () => getDeadline(startedAt, durationMinutes),
     [durationMinutes, startedAt],
   );
-  const timerState = getQuizTimerState({ deadline, now, running });
+  const startedAtMilliseconds = startedAt === null ? null : Date.parse(startedAt);
+  const timerNow =
+    startedAtMilliseconds !== null && Number.isFinite(startedAtMilliseconds)
+      ? Math.max(now, startedAtMilliseconds)
+      : now;
+  const timerState = getQuizTimerState({ deadline, now: timerNow, running });
 
   useEffect(() => {
     if (!running || deadline === null) return;

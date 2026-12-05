@@ -6,9 +6,11 @@ import type {
   QuizChoice,
   QuizEligibility,
   QuizQuestionResult,
+  QuizAssignmentGroup,
   QuizRunnerQuestion,
   QuizRunnerQuiz,
   QuizTakePayload,
+  QuizType,
 } from "../_types";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -70,11 +72,40 @@ const readNullableNumber = (
   const candidate = value[field];
   return candidate === null ||
     (typeof candidate === "number" && Number.isFinite(candidate))
-    ? candidate
-    : invalidResponse(resource);
+      ? candidate
+      : invalidResponse(resource);
 };
 
-const parseQuiz = (payload: unknown): QuizRunnerQuiz => {
+const quizTypes = [
+  "Graded Quiz",
+  "Practice Quiz",
+  "Graded Survey",
+  "Ungraded Survey",
+] satisfies readonly QuizType[];
+
+const assignmentGroups = [
+  "Quizzes",
+  "Exams",
+  "Assignments",
+  "Project",
+] satisfies readonly QuizAssignmentGroup[];
+
+const readQuizType = (value: Record<string, unknown>, resource: string) => {
+  const candidate = value.quizType;
+  return quizTypes.find((quizType) => quizType === candidate) ??
+    invalidResponse(resource);
+};
+
+const readAssignmentGroup = (
+  value: Record<string, unknown>,
+  resource: string,
+) => {
+  const candidate = value.assignmentGroup;
+  return assignmentGroups.find((group) => group === candidate) ??
+    invalidResponse(resource);
+};
+
+export const parseQuiz = (payload: unknown): QuizRunnerQuiz => {
   const resource = "quiz";
   if (!isRecord(payload)) return invalidResponse(resource);
 
@@ -83,6 +114,8 @@ const parseQuiz = (payload: unknown): QuizRunnerQuiz => {
     courseId: readString(payload, "courseId", resource),
     title: readString(payload, "title", resource),
     description: readString(payload, "description", resource),
+    quizType: readQuizType(payload, resource),
+    assignmentGroup: readAssignmentGroup(payload, resource),
     published: readBoolean(payload, "published", resource),
     availableFrom: readNullableString(payload, "availableFrom", resource),
     availableUntil: readNullableString(payload, "availableUntil", resource),
@@ -97,8 +130,14 @@ const parseQuiz = (payload: unknown): QuizRunnerQuiz => {
       "lockQuestionsAfterAnswering",
       resource,
     ),
+    webcamRequired: readBoolean(payload, "webcamRequired", resource),
     accessCodeRequired: readBoolean(payload, "accessCodeRequired", resource),
     showCorrectAnswers: readBoolean(payload, "showCorrectAnswers", resource),
+    showCorrectAnswersAt: readNullableString(
+      payload,
+      "showCorrectAnswersAt",
+      resource,
+    ),
   };
 };
 
@@ -175,7 +214,7 @@ const parseQuestionResult = (payload: unknown): QuizQuestionResult => {
   };
 };
 
-const parseAttempt = (payload: unknown): QuizAttempt => {
+export const parseAttempt = (payload: unknown): QuizAttempt => {
   const resource = "quiz attempt";
   if (!isRecord(payload)) return invalidResponse(resource);
   if (
@@ -272,6 +311,14 @@ export const createAttemptService = (): AttemptService => ({
       `/quizzes/${encodePath(quizId)}/attempts/latest`,
     );
     return payload === null ? null : parseAttempt(payload);
+  },
+
+  getAttempts: async (quizId) => {
+    const payload = await apiJson(`/quizzes/${encodePath(quizId)}/attempts`);
+    if (!Array.isArray(payload)) {
+      throw new Error("The server returned an invalid attempt history.");
+    }
+    return payload.map(parseAttempt);
   },
 
   previewQuiz: async (quizId, answers) =>

@@ -3,11 +3,25 @@ export type QuizQuestionType =
   | "TRUE_FALSE"
   | "FILL_IN_BLANK";
 
+export type QuizType =
+  | "Graded Quiz"
+  | "Practice Quiz"
+  | "Graded Survey"
+  | "Ungraded Survey";
+
+export type QuizAssignmentGroup =
+  | "Quizzes"
+  | "Exams"
+  | "Assignments"
+  | "Project";
+
 export type QuizRunnerQuiz = {
   _id: string;
   courseId: string;
   title: string;
   description: string;
+  quizType: QuizType;
+  assignmentGroup: QuizAssignmentGroup;
   published: boolean;
   availableFrom: string | null;
   availableUntil: string | null;
@@ -18,8 +32,35 @@ export type QuizRunnerQuiz = {
   shuffleAnswers: boolean;
   oneQuestionAtATime: boolean;
   lockQuestionsAfterAnswering: boolean;
+  webcamRequired: boolean;
   accessCodeRequired: boolean;
   showCorrectAnswers: boolean;
+  showCorrectAnswersAt: string | null;
+};
+
+export type ManagedQuiz = QuizRunnerQuiz & {
+  accessCode: string | null;
+};
+
+export type QuizDraft = Omit<ManagedQuiz, "_id" | "courseId">;
+
+export type LatestAttemptSummary = {
+  score: number | null;
+  possiblePoints: number;
+  submittedAt: string | null;
+  attemptNumber: number;
+};
+
+export type QuizListItem = QuizRunnerQuiz & {
+  questionCount: number;
+  totalPoints: number;
+  canManage: boolean;
+  latestAttempt: LatestAttemptSummary | null;
+};
+
+export type QuizListPayload = {
+  canManage: boolean;
+  quizzes: QuizListItem[];
 };
 
 export type QuizChoice = {
@@ -27,15 +68,20 @@ export type QuizChoice = {
   text: string;
 };
 
-export type QuizRunnerQuestion = {
+type QuizRunnerQuestionBase = {
   _id: string;
   quizId: string;
-  type: QuizQuestionType;
   title: string;
   prompt: string;
   points: number;
-  choices?: QuizChoice[];
 };
+
+export type QuizRunnerQuestion = QuizRunnerQuestionBase &
+  (
+    | { type: "MULTIPLE_CHOICE"; choices: QuizChoice[] }
+    | { type: "TRUE_FALSE" }
+    | { type: "FILL_IN_BLANK" }
+  );
 
 export type AttemptAnswer =
   | { questionId: string; selectedChoiceId: string }
@@ -99,6 +145,7 @@ export type AttemptService = {
     answers: AttemptAnswer[],
   ) => Promise<QuizAttempt>;
   getLatestAttempt: (quizId: string) => Promise<QuizAttempt | null>;
+  getAttempts: (quizId: string) => Promise<QuizAttempt[]>;
   previewQuiz: (
     quizId: string,
     answers: AttemptAnswer[],
