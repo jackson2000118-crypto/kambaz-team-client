@@ -10,6 +10,7 @@ import * as accountClient from "../client";
 export default function Signup() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [role, setRole] = useState<accountClient.SignupRole>("STUDENT");
   const { setCurrentUser } = useAccountContext();
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -28,8 +29,9 @@ export default function Signup() {
       const current = await accountClient.signup({
         username: username.trim(),
         password,
-      });
+      }, role);
       setCurrentUser(current);
+      setPassword("");
       router.push("/account/profile");
     } catch (requestError: unknown) {
       setError(errorMessage(requestError, "Unable to sign up."));
@@ -56,6 +58,17 @@ export default function Signup() {
         value={password}
         onChange={(e) => setPassword(e.target.value)}
       />
+      <select
+        id="wd-role"
+        className="mb-2 w-full rounded border border-neutral-300 px-3 py-2"
+        value={role}
+        onChange={(event) =>
+          setRole(event.target.value === "FACULTY" ? "FACULTY" : "STUDENT")
+        }
+      >
+        <option value="STUDENT">Student</option>
+        <option value="FACULTY">Faculty</option>
+      </select>
       <button
         type="button"
         onClick={() => void signup()}

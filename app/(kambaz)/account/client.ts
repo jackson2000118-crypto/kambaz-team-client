@@ -6,6 +6,8 @@ type Credentials = {
   password: string;
 };
 
+export type SignupRole = "STUDENT" | "FACULTY";
+
 export type ProfileUpdates = {
   _id: string;
   username: string;
@@ -13,6 +15,7 @@ export type ProfileUpdates = {
   firstName: string;
   lastName: string;
   email: string;
+  dob?: string;
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -57,6 +60,7 @@ const parseSessionUser = (payload: unknown): SessionUser => {
     section: values.section ?? "",
     lastActivity: values.lastActivity ?? "",
     totalActivity: values.totalActivity ?? "",
+    ...(typeof payload.dob === "string" ? { dob: payload.dob } : {}),
   };
 };
 
@@ -71,8 +75,13 @@ const sendCredentials = async (path: string, credentials: Credentials) =>
 export const signin = (credentials: Credentials) =>
   sendCredentials("/users/signin", credentials);
 
-export const signup = (credentials: Credentials) =>
-  sendCredentials("/users/signup", credentials);
+export const signup = async (credentials: Credentials, role: SignupRole) =>
+  parseSessionUser(
+    await apiJson("/users/signup", {
+      method: "POST",
+      body: JSON.stringify({ ...credentials, role }),
+    }),
+  );
 
 export const profile = async () =>
   parseSessionUser(await apiJson("/users/profile"));

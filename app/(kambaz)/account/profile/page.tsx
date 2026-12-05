@@ -6,13 +6,14 @@ import { errorMessage } from "../../api/http";
 import { useAccountContext, type SessionUser } from "../AccountContext";
 import * as accountClient from "../client";
 
-type ProfileDraft = SessionUser & { password: string };
+type ProfileDraft = SessionUser & { dob?: string };
 
 export default function Profile() {
   const { currentUser, setCurrentUser } = useAccountContext();
   const [profile, setProfile] = useState<ProfileDraft | null>(() =>
-    currentUser ? { ...currentUser, password: "" } : null,
+    currentUser ? { ...currentUser, dob: currentUser.dob ?? "" } : null,
   );
+  const [password, setPassword] = useState("");
   const router = useRouter();
   const [pendingAction, setPendingAction] = useState<
     "update" | "signout" | null
@@ -21,7 +22,7 @@ export default function Profile() {
 
   useEffect(() => {
     if (!currentUser) {
-      router.push("/account/signin");
+      router.replace("/account/signin");
     }
   }, [currentUser, router]);
 
@@ -34,13 +35,15 @@ export default function Profile() {
       const updated = await accountClient.updateProfile({
         _id: profile._id,
         username: profile.username,
-        password: profile.password || undefined,
+        ...(password ? { password } : {}),
         firstName: profile.firstName,
         lastName: profile.lastName,
         email: profile.email,
+        dob: profile.dob ?? "",
       });
       setCurrentUser(updated);
-      setProfile({ ...updated, password: "" });
+      setProfile({ ...updated, dob: updated.dob ?? "" });
+      setPassword("");
     } catch (requestError: unknown) {
       setError(errorMessage(requestError, "Unable to update the profile."));
     } finally {
@@ -77,8 +80,8 @@ export default function Profile() {
           id="wd-password"
           type="password"
           className="wd-password w-full rounded border border-neutral-300 p-2 text-sm focus:border-blue-500 focus:outline-none"
-          value={profile.password}
-          onChange={(e) => setProfile({ ...profile, password: e.target.value })}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
         />
         <input
           id="wd-firstname"
@@ -98,6 +101,13 @@ export default function Profile() {
           className="w-full rounded border border-neutral-300 p-2 text-sm focus:border-blue-500 focus:outline-none"
           value={profile.email}
           onChange={(e) => setProfile({ ...profile, email: e.target.value })}
+        />
+        <input
+          id="wd-dob"
+          type="date"
+          className="w-full rounded border border-neutral-300 p-2 text-sm focus:border-blue-500 focus:outline-none"
+          value={profile.dob ?? ""}
+          onChange={(e) => setProfile({ ...profile, dob: e.target.value })}
         />
         <select
           id="wd-role"

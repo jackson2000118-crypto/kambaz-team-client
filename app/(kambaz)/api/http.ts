@@ -1,8 +1,17 @@
+import axios from "axios";
+import type { AxiosResponse } from "axios";
+
 const defaultServerUrl = "http://localhost:4000";
 
 const serverUrl = (
   process.env.NEXT_PUBLIC_HTTP_SERVER ?? defaultServerUrl
 ).replace(/\/$/, "");
+
+const api = axios.create({
+  baseURL: `${serverUrl}/api`,
+  withCredentials: true,
+  headers: { "Cache-Control": "no-store" },
+});
 
 export class ApiError extends Error {
   constructor(
@@ -14,53 +23,57 @@ export class ApiError extends Error {
   }
 }
 
-const readErrorMessage = async (response: Response) => {
-  const fallback = `Request failed with status ${response.status}.`;
-
-  try {
-    const payload: unknown = await response.json();
-    if (
-      payload !== null &&
-      typeof payload === "object" &&
-      "message" in payload &&
-      typeof payload.message === "string"
-    ) {
-      return payload.message;
-    }
-  } catch {
-    return fallback;
-  }
-
-  return fallback;
-};
-
-export const apiRequest = async (
-  path: string,
-  init: RequestInit = {},
-) => {
+const requestConfig = (init: RequestInit) => {
   const headers = new Headers(init.headers);
   if (init.body !== undefined && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
 
-  const response = await fetch(`${serverUrl}/api${path}`, {
-    ...init,
-    cache: "no-store",
-    credentials: "include",
-    headers,
-  });
+  return {
+    method: init.method,
+    data: init.body,
+    headers: Object.fromEntries(headers.entries()),
+    signal: init.signal ?? undefined,
+  };
+};
 
-  if (!response.ok) {
-    throw new ApiError(await readErrorMessage(response), response.status);
+const errorFromAxios = (error: unknown): never => {
+  if (axios.isAxiosError<unknown>(error)) {
+    const axiosError = error;
+    const response = axiosError.response;
+    const payload = response?.data;
+    const message =
+      payload !== null &&
+      typeof payload === "object" &&
+      "message" in payload &&
+      typeof payload.message === "string"
+        ? payload.message
+        : response
+          ? `Request failed with status ${response.status}.`
+          : axiosError.message || "Unable to connect to the Kambaz server.";
+    throw new ApiError(message, response?.status ?? 0);
   }
 
-  return response;
+  throw error;
+};
+
+export const apiRequest = async (
+  path: string,
+  init: RequestInit = {},
+): Promise<AxiosResponse<unknown>> => {
+  try {
+    return await api.request({
+      url: path,
+      ...requestConfig(init),
+    });
+  } catch (error: unknown) {
+    return errorFromAxios(error);
+  }
 };
 
 export const apiJson = async (path: string, init: RequestInit = {}) => {
   const response = await apiRequest(path, init);
-  const payload: unknown = await response.json();
-  return payload;
+  return response.data;
 };
 
 export const errorMessage = (error: unknown, fallback: string) =>

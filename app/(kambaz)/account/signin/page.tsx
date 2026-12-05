@@ -24,6 +24,7 @@ export default function Signin() {
     try {
       const user = await accountClient.signin(credentials);
       setCurrentUser(user);
+      setCredentials({ username: "", password: "" });
       router.push("/dashboard");
     } catch (requestError: unknown) {
       setError(errorMessage(requestError, "Unable to sign in."));

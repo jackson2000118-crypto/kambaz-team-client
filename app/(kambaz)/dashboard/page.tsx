@@ -74,7 +74,7 @@ export default function Dashboard() {
     };
   }, [currentUser, requestKey, setCourses, showAllCourses]);
 
-  const canManage =
+  const canCreateCourse =
     currentUser?.role === "FACULTY" || currentUser?.role === "ADMIN";
 
   const addCourseAndEnroll = async () => {
@@ -138,12 +138,12 @@ export default function Dashboard() {
             className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
             onClick={() => setShowAllCourses(!showAllCourses)}
           >
-            Enrollments
+            {showAllCourses ? "My Courses" : "Browse Courses"}
           </button>
         )}
       </h1>
       <hr />
-      {canManage && (
+      {canCreateCourse && (
         <>
           <h5 className="flex flex-wrap items-center gap-2">
             New Course
@@ -216,7 +216,10 @@ export default function Dashboard() {
             course={c}
             onEdit={() => setCourse(c)}
             onDelete={() => void removeCourse(c._id)}
-            canManage={canManage}
+            canManage={
+              currentUser?.role === "ADMIN" ||
+              (currentUser?.role === "FACULTY" && c.owner === currentUser._id)
+            }
             enrolled={
               currentUser?.role === "STUDENT"
                 ? enrolledCourseIds.has(c._id)

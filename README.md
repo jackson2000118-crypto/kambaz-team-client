@@ -16,6 +16,20 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+## Backend API
+
+The frontend sends API requests to `http://localhost:4000` by default. To use a
+different backend origin, set `NEXT_PUBLIC_HTTP_SERVER` in the frontend
+environment (for example, in `.env.local`) and restart or rebuild the app:
+
+```env
+NEXT_PUBLIC_HTTP_SERVER=http://localhost:4000
+```
+
+Authentication uses the backend's HTTP-only session cookie. The backend's
+`CLIENT_URL` must match the frontend origin, and cross-site production sessions
+require HTTPS.
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
