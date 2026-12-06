@@ -10,6 +10,7 @@ export type QuizTimerState =
 type UseQuizTimerInput = {
   durationMinutes: number | null;
   startedAt: string | null;
+  availableUntil?: string | null;
   running: boolean;
   onExpire: () => void;
 };
@@ -51,15 +52,18 @@ export const formatQuizTime = (secondsRemaining: number) => {
 export default function useQuizTimer({
   durationMinutes,
   startedAt,
+  availableUntil,
   running,
   onExpire,
 }: UseQuizTimerInput) {
   const [now, setNow] = useState(() => Date.now());
   const expiredTimerKey = useRef<string | null>(null);
-  const deadline = useMemo(
-    () => getDeadline(startedAt, durationMinutes),
-    [durationMinutes, startedAt],
-  );
+  const deadline = useMemo(() => {
+    const timedDeadline = getDeadline(startedAt, durationMinutes);
+    const closingTime = availableUntil ? Date.parse(availableUntil) : NaN;
+    if (!Number.isFinite(closingTime)) return timedDeadline;
+    return timedDeadline === null ? closingTime : Math.min(timedDeadline, closingTime);
+  }, [availableUntil, durationMinutes, startedAt]);
   const startedAtMilliseconds = startedAt === null ? null : Date.parse(startedAt);
   const timerNow =
     startedAtMilliseconds !== null && Number.isFinite(startedAtMilliseconds)
@@ -77,12 +81,12 @@ export default function useQuizTimer({
   useEffect(() => {
     if (timerState.kind !== "expired" || deadline === null) return;
 
-    const timerKey = deadline.toString();
+    const timerKey = `${startedAt}:${deadline}`;
     if (expiredTimerKey.current === timerKey) return;
 
     expiredTimerKey.current = timerKey;
     onExpire();
-  }, [deadline, onExpire, timerState.kind]);
+  }, [deadline, onExpire, startedAt, timerState.kind]);
 
   return timerState;
 }

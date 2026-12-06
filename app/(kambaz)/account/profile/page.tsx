@@ -70,57 +70,83 @@ export default function Profile() {
     <div id="wd-profile-screen" className="max-w-sm">
       <h1 className="mb-3 text-2xl font-semibold">Profile</h1>
       <div className="flex flex-col gap-3">
-        <input
-          id="wd-username"
-          className="wd-username w-full rounded border border-neutral-300 p-2 text-sm focus:border-blue-500 focus:outline-none"
-          value={profile.username}
-          onChange={(e) => setProfile({ ...profile, username: e.target.value })}
-        />
-        <input
-          id="wd-password"
-          type="password"
-          className="wd-password w-full rounded border border-neutral-300 p-2 text-sm focus:border-blue-500 focus:outline-none"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-        <input
-          id="wd-firstname"
-          className="w-full rounded border border-neutral-300 p-2 text-sm focus:border-blue-500 focus:outline-none"
-          value={profile.firstName}
-          onChange={(e) => setProfile({ ...profile, firstName: e.target.value })}
-        />
-        <input
-          id="wd-lastname"
-          className="w-full rounded border border-neutral-300 p-2 text-sm focus:border-blue-500 focus:outline-none"
-          value={profile.lastName}
-          onChange={(e) => setProfile({ ...profile, lastName: e.target.value })}
-        />
-        <input
-          id="wd-email"
-          type="email"
-          className="w-full rounded border border-neutral-300 p-2 text-sm focus:border-blue-500 focus:outline-none"
-          value={profile.email}
-          onChange={(e) => setProfile({ ...profile, email: e.target.value })}
-        />
-        <input
-          id="wd-dob"
-          type="date"
-          className="w-full rounded border border-neutral-300 p-2 text-sm focus:border-blue-500 focus:outline-none"
-          value={profile.dob ?? ""}
-          onChange={(e) => setProfile({ ...profile, dob: e.target.value })}
-        />
-        <select
-          id="wd-role"
-          disabled
-          className="w-full rounded border border-neutral-300 p-2 text-sm focus:border-blue-500 focus:outline-none"
-          value={profile.role}
-        >
-          <option value="USER">User</option>
-          <option value="ADMIN">Admin</option>
-          <option value="FACULTY">Faculty</option>
-          <option value="STUDENT">Student</option>
-          <option value="TA">TA</option>
-        </select>
+        <label htmlFor="wd-username" className="grid gap-1 text-sm font-medium">
+          Username
+          <input
+            id="wd-username"
+            className="wd-username w-full rounded border border-neutral-300 p-2 text-sm focus:border-blue-500 focus:outline-none"
+            value={profile.username}
+            onChange={(e) => setProfile({ ...profile, username: e.target.value })}
+          />
+        </label>
+        <label htmlFor="wd-firstname" className="grid gap-1 text-sm font-medium">
+          First name
+          <input
+            id="wd-firstname"
+            className="w-full rounded border border-neutral-300 p-2 text-sm focus:border-blue-500 focus:outline-none"
+            value={profile.firstName}
+            onChange={(e) => setProfile({ ...profile, firstName: e.target.value })}
+          />
+        </label>
+        <label htmlFor="wd-lastname" className="grid gap-1 text-sm font-medium">
+          Last name
+          <input
+            id="wd-lastname"
+            className="w-full rounded border border-neutral-300 p-2 text-sm focus:border-blue-500 focus:outline-none"
+            value={profile.lastName}
+            onChange={(e) => setProfile({ ...profile, lastName: e.target.value })}
+          />
+        </label>
+        <label htmlFor="wd-email" className="grid gap-1 text-sm font-medium">
+          Email
+          <input
+            id="wd-email"
+            type="email"
+            className="w-full rounded border border-neutral-300 p-2 text-sm focus:border-blue-500 focus:outline-none"
+            value={profile.email}
+            onChange={(e) => setProfile({ ...profile, email: e.target.value })}
+          />
+        </label>
+        <label htmlFor="wd-dob" className="grid gap-1 text-sm font-medium">
+          Date of birth
+          <input
+            id="wd-dob"
+            type="date"
+            className="w-full rounded border border-neutral-300 p-2 text-sm focus:border-blue-500 focus:outline-none"
+            value={profile.dob ?? ""}
+            onChange={(e) => setProfile({ ...profile, dob: e.target.value })}
+          />
+        </label>
+        <label htmlFor="wd-role" className="grid gap-1 text-sm font-medium">
+          Role
+          <select
+            id="wd-role"
+            disabled
+            className="w-full rounded border border-neutral-300 p-2 text-sm focus:border-blue-500 focus:outline-none"
+            value={profile.role}
+          >
+            <option value="USER">User</option>
+            <option value="ADMIN">Admin</option>
+            <option value="FACULTY">Faculty</option>
+            <option value="STUDENT">Student</option>
+            <option value="TA">TA</option>
+          </select>
+        </label>
+        <div className="grid gap-1 border-t border-neutral-200 pt-3">
+          <label htmlFor="wd-password" className="text-sm font-medium">New password (optional)</label>
+          <input
+            id="wd-password"
+            type="password"
+            autoComplete="new-password"
+            aria-describedby="wd-password-help"
+            className="wd-password w-full rounded border border-neutral-300 p-2 text-sm focus:border-blue-500 focus:outline-none"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <p id="wd-password-help" className="text-sm text-neutral-600">
+            Leave blank to keep your current password.
+          </p>
+        </div>
         <button
           type="button"
           onClick={() => void updateProfile()}

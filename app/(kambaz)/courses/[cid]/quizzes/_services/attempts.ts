@@ -240,6 +240,7 @@ export const parseAttempt = (payload: unknown): QuizAttempt => {
     score: readNullableNumber(payload, "score", resource),
     possiblePoints: readNumber(payload, "possiblePoints", resource),
     questionResults: payload.questionResults.map(parseQuestionResult),
+    ...(Array.isArray(payload.questions) ? { questions: payload.questions.map(parseQuestion) } : {}),
   };
 };
 
@@ -311,14 +312,6 @@ export const createAttemptService = (): AttemptService => ({
       `/quizzes/${encodePath(quizId)}/attempts/latest`,
     );
     return payload === null ? null : parseAttempt(payload);
-  },
-
-  getAttempts: async (quizId) => {
-    const payload = await apiJson(`/quizzes/${encodePath(quizId)}/attempts`);
-    if (!Array.isArray(payload)) {
-      throw new Error("The server returned an invalid attempt history.");
-    }
-    return payload.map(parseAttempt);
   },
 
   previewQuiz: async (quizId, answers) =>

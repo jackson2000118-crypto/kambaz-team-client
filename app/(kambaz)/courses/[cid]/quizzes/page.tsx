@@ -7,7 +7,13 @@ import { FaBan, FaCircleCheck, FaEllipsisVertical, FaListCheck, FaPlus } from "r
 import * as client from "./client";
 import { buttonClass, formatQuizDate, primaryButtonClass, quizAvailability } from "./quizDisplay";
 
-type SortField = "title" | "dueAt" | "availableFrom";
+const sortOptions = [
+  ["title", "Name"],
+  ["dueAt", "Due date"],
+  ["availableFrom", "Available date"],
+] as const;
+
+type SortField = (typeof sortOptions)[number][0];
 
 export default function QuizzesPage() {
   const { cid } = useParams<{ cid: string }>();
@@ -84,9 +90,7 @@ function QuizList({ courseId }: { courseId: string }) {
             <label className="flex items-center gap-2 text-sm">
               Sort by
               <select className={buttonClass} value={sortBy} onChange={(event) => setSortBy(event.target.value as SortField)}>
-                <option value="title">Name</option>
-                <option value="dueAt">Due date</option>
-                <option value="availableFrom">Available date</option>
+                {sortOptions.map(([field, label]) => <option key={field} value={field}>{label}</option>)}
               </select>
             </label>
             <button type="button" className={primaryButtonClass} onClick={addQuiz} disabled={busy}>
@@ -139,11 +143,20 @@ function QuizList({ courseId }: { courseId: string }) {
                     {menu === quiz._id && (
                       <div className="absolute top-10 right-0 z-10 grid min-w-32 rounded border border-neutral-300 bg-white p-1 text-sm shadow-sm"
                         onKeyDown={(event) => { if (event.key === "Escape") setMenu(null); }}>
-                        <Link href={`${listPath}/${quiz._id}/edit`} className="px-3 py-2 text-neutral-800 hover:bg-neutral-100">Edit</Link>
+                        <Link href={`${listPath}/${quiz._id}`} className="px-3 py-2 text-neutral-800 hover:bg-neutral-100">Edit</Link>
                         <button type="button" className="px-3 py-2 text-left hover:bg-neutral-100" onClick={() => changeQuiz(quiz, "publish")}>
                           {quiz.published ? "Unpublish" : "Publish"}
                         </button>
                         <button type="button" className="px-3 py-2 text-left text-red-800 hover:bg-red-50" onClick={() => changeQuiz(quiz, "delete")}>Delete</button>
+                        <div className="grid border-t border-neutral-200 pt-1">
+                          {sortOptions.map(([field, label]) => (
+                            <button key={field} type="button" aria-pressed={sortBy === field}
+                              className="px-3 py-2 text-left hover:bg-neutral-100"
+                              onClick={() => { setSortBy(field); setMenu(null); }}>
+                              Sort by {label.toLowerCase()}
+                            </button>
+                          ))}
+                        </div>
                       </div>
                     )}
                   </div>

@@ -111,6 +111,7 @@ export type QuizAttempt = {
   score: number | null;
   possiblePoints: number;
   questionResults: QuizQuestionResult[];
+  questions?: QuizRunnerQuestion[];
 };
 
 export type QuizEligibility = {
@@ -145,7 +146,6 @@ export type AttemptService = {
     answers: AttemptAnswer[],
   ) => Promise<QuizAttempt>;
   getLatestAttempt: (quizId: string) => Promise<QuizAttempt | null>;
-  getAttempts: (quizId: string) => Promise<QuizAttempt[]>;
   previewQuiz: (
     quizId: string,
     answers: AttemptAnswer[],

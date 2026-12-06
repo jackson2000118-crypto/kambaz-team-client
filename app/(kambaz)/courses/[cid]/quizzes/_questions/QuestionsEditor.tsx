@@ -11,6 +11,7 @@ import {
   type Question,
   type QuestionDraft,
 } from "./client";
+import QuestionPrompt from "../_components/QuestionPrompt";
 import QuestionForm from "./QuestionForm";
 
 type ListState =
@@ -116,13 +117,12 @@ function QuizQuestions({ quizId, onTotalPointsChange }: EditorProps) {
         </p>
         <button type="button" disabled={form !== null || busy} onClick={() => openForm("new")}
           className="rounded bg-red-700 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50">
-          Add Question
+          New Question
         </button>
       </div>
 
       {actionError && <p role="alert" className="text-red-700">{actionError}</p>}
-      {form && <QuestionForm question={form === "new" ? undefined : form} busy={busy}
-        onCancel={() => openForm(null)} onSave={save} />}
+
 
       {questions.length === 0 && !form && <p>No questions yet.</p>}
       {questions.length > 0 && (
@@ -132,6 +132,7 @@ function QuizQuestions({ quizId, onTotalPointsChange }: EditorProps) {
               <div className="min-w-0">
                 <h2 className="break-words text-base font-semibold">{question.title}</h2>
                 <p className="text-sm text-neutral-600">{questionTypes[question.type]} · {question.points} pts</p>
+                <QuestionPrompt html={question.prompt} />
               </div>
               <div className="flex gap-2">
                 <button type="button" className={secondary} disabled={form !== null || busy}
@@ -143,6 +144,8 @@ function QuizQuestions({ quizId, onTotalPointsChange }: EditorProps) {
           ))}
         </ul>
       )}
+      {form && <QuestionForm question={form === "new" ? undefined : form} busy={busy}
+        onCancel={() => openForm(null)} onSave={save} />}
     </section>
   );
 }
