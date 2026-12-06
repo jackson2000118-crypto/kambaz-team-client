@@ -8,11 +8,8 @@ export default function CourseNavigation({ cid }: { cid: string }) {
   const pathname = usePathname() ?? "";
   const home = `/courses/${cid}/home`;
   const modules = `/courses/${cid}/modules`;
-  const piazza = `/courses/${cid}/piazza`;
-  const zoom = `/courses/${cid}/zoom`;
   const assignments = `/courses/${cid}/assignments`;
   const quizzes = `/courses/${cid}/quizzes`;
-  const grades = `/courses/${cid}/grades`;
   const people = `/courses/${cid}/people`;
 
   return (
@@ -40,28 +37,6 @@ export default function CourseNavigation({ cid }: { cid: string }) {
         Modules
       </Link>
       <Link
-        href={piazza}
-        id="wd-course-piazza-link"
-        className={
-          pathname === piazza
-            ? "list-group-item active border-0"
-            : "list-group-item border-0 text-red-600"
-        }
-      >
-        Piazza
-      </Link>
-      <Link
-        href={zoom}
-        id="wd-course-zoom-link"
-        className={
-          pathname === zoom
-            ? "list-group-item active border-0"
-            : "list-group-item border-0 text-red-600"
-        }
-      >
-        Zoom
-      </Link>
-      <Link
         href={assignments}
         id="wd-course-assignments-link"
         className={
@@ -84,17 +59,6 @@ export default function CourseNavigation({ cid }: { cid: string }) {
         Quizzes
       </Link>
       <Link
-        href={grades}
-        id="wd-course-grades-link"
-        className={
-          pathname === grades
-            ? "list-group-item active border-0"
-            : "list-group-item border-0 text-red-600"
-        }
-      >
-        Grades
-      </Link>
-      <Link
         href={`${people}/table`}
         id="wd-course-people-link"
         className={
@@ -104,13 +68,6 @@ export default function CourseNavigation({ cid }: { cid: string }) {
         }
       >
         People
-      </Link>
-      <Link
-        href={home}
-        id="wd-course-ai-link"
-        className="list-group-item border-0 text-red-600"
-      >
-        Sample
       </Link>
     </div>
   );

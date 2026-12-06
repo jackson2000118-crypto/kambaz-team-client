@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import QuestionPrompt from "./QuestionPrompt";
 import QuestionRenderer from "./QuestionRenderer";
 import useQuizTimer, { formatQuizTime } from "../_hooks/useQuizTimer";
 import { createAttemptService } from "../_services/attempts";
@@ -17,7 +18,6 @@ import type {
 type RunnerState = {
   payload: QuizTakePayload | null;
   latestAttempt: QuizAttempt | null;
-  attemptHistory: QuizAttempt[];
   loading: boolean;
   error: string | null;
 };
@@ -41,7 +41,6 @@ type SubmissionReason = "manual" | "time-expired";
 const initialState: RunnerState = {
   payload: null,
   latestAttempt: null,
-  attemptHistory: [],
   loading: true,
   error: null,
 };
@@ -169,16 +168,9 @@ export default function QuizRunner(props: QuizRunnerProps) {
     if (!attemptService) return;
     let cancelled = false;
 
-    Promise.all([
-      attemptService.getTakeQuiz(courseId, quizId),
-      mode === "student"
-        ? attemptService.getLatestAttempt(quizId)
-        : Promise.resolve(null),
-      mode === "student"
-        ? attemptService.getAttempts(quizId)
-        : Promise.resolve([]),
-    ])
-      .then(([payload, latestAttempt, attemptHistory]) => {
+    attemptService.getTakeQuiz(courseId, quizId)
+      .then(async (payload) => {
+        const latestAttempt = mode === "student" ? await attemptService.getLatestAttempt(quizId) : null;
         if (!cancelled) {
           const viewState = attemptViewState({
             quiz: payload.quiz,
@@ -188,7 +180,6 @@ export default function QuizRunner(props: QuizRunnerProps) {
           setRunnerState({
             payload,
             latestAttempt,
-            attemptHistory,
             loading: false,
             error: null,
           });
@@ -203,7 +194,6 @@ export default function QuizRunner(props: QuizRunnerProps) {
           setRunnerState({
             payload: null,
             latestAttempt: null,
-            attemptHistory: [],
             loading: false,
             error: error instanceof Error ? error.message : "Unable to load quiz.",
           });
@@ -316,9 +306,9 @@ export default function QuizRunner(props: QuizRunnerProps) {
 
       if (submitted) {
         setSubmissionNotice(
-          reason === "time-expired"
-            ? "Time expired. Your answers were submitted automatically."
-            : null,
+          submitted.status === "EXPIRED"
+            ? "Time expired. Previously saved answers were graded."
+            : reason === "time-expired" ? "Time expired. The quiz was submitted." : null,
         );
         setResult(submitted);
         setActiveAttempt(null);
@@ -327,12 +317,6 @@ export default function QuizRunner(props: QuizRunnerProps) {
           setRunnerState({
             payload,
             latestAttempt: submitted,
-            attemptHistory: [
-              submitted,
-              ...runnerState.attemptHistory.filter(
-                (attempt) => attempt._id !== submitted._id,
-              ),
-            ],
             loading: false,
             error: null,
           });
@@ -353,7 +337,6 @@ export default function QuizRunner(props: QuizRunnerProps) {
     courseId,
     mode,
     quizId,
-    runnerState.attemptHistory,
     runnerState.payload,
   ]);
 
@@ -367,6 +350,7 @@ export default function QuizRunner(props: QuizRunnerProps) {
   const timerState = useQuizTimer({
     durationMinutes: runnerState.payload?.quiz.timeLimitMinutes ?? null,
     startedAt: timerStartedAt,
+    availableUntil: mode === "student" ? runnerState.payload?.quiz.availableUntil : null,
     running: isRunning && result === null,
     onExpire: handleTimerExpire,
   });
@@ -427,10 +411,6 @@ export default function QuizRunner(props: QuizRunnerProps) {
   const totalPoints = questions.reduce(
     (sum, question) => sum + question.points,
     0,
-  );
-  const keptScore = runnerState.attemptHistory.reduce(
-    (best, attempt) => Math.max(best, attempt.score ?? 0),
-    reviewAttempt?.score ?? 0,
   );
   const answeredCount = questions.filter((question) =>
     hasAnswer(answers[question._id]),
@@ -599,7 +579,7 @@ export default function QuizRunner(props: QuizRunnerProps) {
                   <h2 className="text-lg font-semibold">
                     {index + 1}. {question.title}
                   </h2>
-                  <p className="mt-1 text-neutral-700">{question.prompt}</p>
+                  <QuestionPrompt html={question.prompt} />
                 </div>
                 <span className="shrink-0 text-sm font-medium">
                   {question.points} pts
@@ -675,38 +655,6 @@ export default function QuizRunner(props: QuizRunnerProps) {
               )}
             </section>
 
-            {mode === "student" && runnerState.attemptHistory.length > 0 && (
-              <section className="mt-6">
-                <h2 className="text-2xl font-bold">Attempt History</h2>
-                <div className="mt-3 overflow-x-auto border-y border-neutral-300">
-                  <table className="w-full min-w-[34rem] text-left">
-                    <thead className="border-b border-neutral-300 text-sm text-neutral-700">
-                      <tr>
-                        <th className="px-3 py-3 font-semibold">Status</th>
-                        <th className="px-3 py-3 font-semibold">Attempt</th>
-                        <th className="px-3 py-3 font-semibold">Time</th>
-                        <th className="px-3 py-3 font-semibold">Score</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {runnerState.attemptHistory.map((attempt, index) => (
-                        <tr key={attempt._id} className="border-b border-neutral-200 last:border-0">
-                          <td className="px-3 py-3 font-medium">
-                            {index === 0 ? "Latest" : "Previous"}
-                          </td>
-                          <td className="px-3 py-3">Attempt {attempt.attemptNumber}</td>
-                          <td className="px-3 py-3">{formatDuration(attempt)}</td>
-                          <td className="px-3 py-3">
-                            {attempt.score} / {attempt.possiblePoints}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-            )}
-
             {!quiz.showCorrectAnswers && (
               <div className="mt-6 rounded border border-orange-300 bg-orange-50 p-4 text-orange-900">
                 Correct answers are not available for this quiz.
@@ -715,7 +663,7 @@ export default function QuizRunner(props: QuizRunnerProps) {
 
             <section className="mt-6 space-y-6" aria-label="Question review">
               {reviewAttempt.questionResults.map((questionResult, index) => {
-              const question = questions.find(
+              const question = (reviewAttempt.questions ?? questions).find(
                 (item) => item._id === questionResult.questionId,
               );
               if (!question) return null;
@@ -733,7 +681,7 @@ export default function QuizRunner(props: QuizRunnerProps) {
                   </header>
                   <div className="p-5">
                     <h4 className="font-semibold text-neutral-900">{question.title}</h4>
-                    <p className="mt-2 text-neutral-800">{question.prompt}</p>
+                    <QuestionPrompt html={question.prompt} />
                     <div className="mt-5">
                       <QuestionRenderer
                         question={question}
@@ -835,14 +783,6 @@ export default function QuizRunner(props: QuizRunnerProps) {
                 </dt>
                 <dd className="mt-1">
                   {reviewAttempt.score} / {reviewAttempt.possiblePoints}
-                </dd>
-              </div>
-              <div className="py-3">
-                <dt className="text-sm font-semibold text-neutral-700">
-                  Kept Score
-                </dt>
-                <dd className="mt-1">
-                  {keptScore} / {reviewAttempt.possiblePoints}
                 </dd>
               </div>
               <div className="py-3">
